@@ -8,8 +8,9 @@ import BlogCard from '@/components/BlogCard';
 import { getArticleBySlug, getArticles } from '@/lib/api';
 import { formatDate, getCategory } from '@/lib/utils';
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const article = await getArticleBySlug(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await getArticleBySlug(slug);
   if (!article) {
     return {
       title: 'Article not found',
@@ -27,12 +28,13 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   };
 }
 
-export default async function BlogPostPage({ params }: { params: { id: string } }) {
-  const article = await getArticleBySlug(params.id);
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const article = await getArticleBySlug(slug);
   if (!article) notFound();
 
   const allArticles = await getArticles();
-  const related = allArticles.filter((item) => item.slug !== params.id).slice(0, 3);
+  const related = allArticles.filter((item) => item.slug !== slug).slice(0, 3);
 
   const paragraphs = article.description
     .split('. ')
@@ -98,23 +100,17 @@ export default async function BlogPostPage({ params }: { params: { id: string } 
           <aside className="space-y-6">
             <div className="rounded-[28px] border border-slate-800 bg-slate-900 p-6">
               <h2 className="text-sm uppercase tracking-[0.3em] text-cyan-300">Quick notes</h2>
-              <ul className="mt-5 space-y-4 text-sm leading-7 text-slate-400">
-                <li>• Accessible semantics and responsive layout.</li>
-                <li>• Server-side rendering for fast initial load.</li>
-                <li>• Clean tailwind styling and modern spacing.</li>
-              </ul>
+              <p className="mt-3 text-sm leading-7 text-slate-400">
+                Keep this article handy for future reference or share it with your team to spark editorial conversations.
+              </p>
             </div>
 
             {related.length > 0 && (
-              <div className="rounded-[28px] border border-slate-800 bg-slate-900 p-6">
-                <h2 className="text-sm uppercase tracking-[0.3em] text-slate-200">More stories</h2>
-                <div className="mt-6 space-y-4">
-                  {related.map((item, index) => (
-                    <BlogCard
-                      key={item.id}
-                      article={item}
-                      category={getCategory(index + 1).toUpperCase()}
-                    />
+              <div className="space-y-3">
+                <h2 className="text-sm uppercase tracking-[0.3em] text-cyan-300">Related reads</h2>
+                <div className="space-y-3">
+                  {related.map((relatedArticle) => (
+                    <BlogCard key={relatedArticle.id} article={relatedArticle} category={getCategory(0)} />
                   ))}
                 </div>
               </div>
